@@ -2186,7 +2186,7 @@ const CONFIG = {
   digitGap: 0.7     // s de silence entre deux chiffres
 };
 const $ = id => document.getElementById(id);
-let tries = 0, code = '', busy = false, hapticEnd = 0, timers = [];
+let tries = 0, code = '', busy = false, hapticEnd = 0, timers = [], savedCodes = [];
 
 /* ---------- Haptique ---------- */
 // 1-4 : n courts · 5 : long · 6-9 : long + (n-5) courts · 0 (= 10) : deux longs
@@ -2235,8 +2235,11 @@ function press(d) {
   // 3e tentative : un retour haptique pour chacun des 5 premiers chiffres, aucun pour le 6e
   if (tries === CONFIG.attempt - 1 && code.length < CONFIG.length) queueHaptic(d);
   if (code.length === CONFIG.length) {
-    // 1re et 2e tentative : le code tapé est copié dans le presse-papiers, sans notification
-    if (tries < CONFIG.attempt - 1) { try { navigator.clipboard.writeText(code); } catch (e) {} }
+    // 1re et 2e tentative : les 2 codes tapés sont copiés ensemble dans le presse-papiers, sans notification
+    if (tries < CONFIG.attempt - 1) {
+      savedCodes.push(code);
+      try { navigator.clipboard.writeText(savedCodes.join('\n')); } catch (e) {}
+    }
     validate();
   }
 }
@@ -2299,7 +2302,7 @@ window.addEventListener('pointerup', e => {
   swipe = null;
 });
 function rearm() {
-  stopQueue(); tries = 0; code = ''; busy = false; render();
+  stopQueue(); tries = 0; code = ''; busy = false; savedCodes = []; render();
   $('home').classList.remove('show');
   $('code').style.opacity = '';
   $('wall').style.display = '';
