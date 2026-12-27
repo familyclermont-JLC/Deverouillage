@@ -2179,8 +2179,9 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:-ap
 <script>
 const CONFIG = {
   attempt: 3,       // tentative qui déverrouille
-  shortGap: 0.25,   // s entre deux retours courts
-  longTime: 0.5,    // s, durée du retour long
+  shortTime: 0.15,  // s, durée d'un retour moyen
+  shortGap: 0.38,   // s entre les débuts de deux retours moyens
+  longTime: 0.6,    // s, durée du retour long
   digitGap: 0.7     // s de silence entre deux chiffres
 };
 const $ = id => document.getElementById(id);
@@ -2197,7 +2198,7 @@ function hapticFor(digit) {
     t += CONFIG.longTime + 0.2;
   }
   for (let i = 0; i < n % 5; i++) {
-    events.push({ time: t, duration: 0, intensity: 1, sharpness: 0.8 });
+    events.push({ time: t, duration: CONFIG.shortTime, intensity: 1, sharpness: 0.6 });
     t += CONFIG.shortGap;
   }
   return { events, length: t };
@@ -2235,12 +2236,9 @@ function press(d) {
 }
 function validate() {
   busy = true; tries++;
+  // Bonne tentative : déverrouillage immédiat, la vibration du dernier chiffre continue
+  if (tries >= CONFIG.attempt) return setTimeout(unlock, 80);
   setTimeout(() => {
-    if (tries >= CONFIG.attempt) {
-      // On laisse finir les vibrations avant de fermer l'application
-      const left = hapticEnd - CONFIG.digitGap - performance.now() / 1000;
-      return timers.push(setTimeout(leave, (Math.max(0, left) + 0.3) * 1000));
-    }
     AuraKit.haptics.error();
     $('dots').classList.add('shake');
     code = ''; render();
@@ -2264,15 +2262,27 @@ function unlock() {
   $('home').classList.add('show');
 }
 // Ferme Aura Browser : l'iPhone revient sur le vrai écran d'accueil.
-// Si la fermeture est impossible, le faux écran d'accueil s'affiche.
-async function leave() {
-  try {
-    await Promise.race([
-      window.Aura.quit({ browser: true }),
-      new Promise((_, reject) => setTimeout(reject, 800))
-    ]);
-  } catch (e) { unlock(); }
+let leaving = false;
+function leave() {
+  if (leaving) return;
+  leaving = true;
+  const left = hapticEnd - CONFIG.digitGap - performance.now() / 1000;
+  setTimeout(async () => {
+    try {
+      await Promise.race([
+        window.Aura.quit({ browser: true }),
+        new Promise((_, reject) => setTimeout(reject, 800))
+      ]);
+    } catch (e) { leaving = false; }
+  }, Math.max(0, left) * 1000);
 }
+// Balayage de droite à gauche sur le faux écran d'accueil
+let swipe = null;
+$('home').addEventListener('pointerdown', e => swipe = { x: e.clientX, y: e.clientY });
+window.addEventListener('pointerup', e => {
+  if (swipe && swipe.x - e.clientX > 60 && Math.abs(e.clientY - swipe.y) < swipe.x - e.clientX) leave();
+  swipe = null;
+});
 function rearm() {
   stopQueue(); tries = 0; code = ''; busy = false; render();
   $('home').classList.remove('show');
