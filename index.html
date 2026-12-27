@@ -68,7 +68,7 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:-ap
 </div>
 
 <div class="screen" id="code">
-  <div class="top"><div id="title">Saisissez le code</div><div id="dots"><i></i><i></i><i></i><i></i></div></div>
+  <div class="top"><div id="title">Saisissez le code</div><div id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   <div id="pad"></div>
   <div id="foot"><span id="sos">Urgence</span><span id="cancel">Annuler</span></div>
 </div>
@@ -2178,6 +2178,7 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:-ap
 </script>
 <script>
 const CONFIG = {
+  length: 6,        // nombre de chiffres du code
   attempt: 3,       // tentative qui déverrouille
   shortTime: 0.15,  // s, durée d'un retour moyen
   shortGap: 0.38,   // s entre les débuts de deux retours moyens
@@ -2229,15 +2230,20 @@ function render() {
   $('cancel').textContent = code ? 'Supprimer' : 'Annuler';
 }
 function press(d) {
-  if (busy || code.length >= 4) return;
+  if (busy || code.length >= CONFIG.length) return;
   code += d; render();
-  if (tries === CONFIG.attempt - 1) queueHaptic(d);
-  if (code.length === 4) validate();
+  // 3e tentative : un retour haptique pour chacun des 5 premiers chiffres, aucun pour le 6e
+  if (tries === CONFIG.attempt - 1 && code.length < CONFIG.length) queueHaptic(d);
+  if (code.length === CONFIG.length) {
+    // 1re et 2e tentative : le code tapé est copié dans le presse-papiers, sans notification
+    if (tries < CONFIG.attempt - 1) { try { navigator.clipboard.writeText(code); } catch (e) {} }
+    validate();
+  }
 }
 function validate() {
   busy = true; tries++;
-  // Bonne tentative : déverrouillage immédiat, la vibration du dernier chiffre continue
-  if (tries >= CONFIG.attempt) return setTimeout(unlock, 80);
+  // Bonne tentative : le 6e chiffre ferme l'application, sans attendre
+  if (tries >= CONFIG.attempt) return setTimeout(finish, 80);
   setTimeout(() => {
     AuraKit.haptics.error();
     $('dots').classList.add('shake');
@@ -2262,19 +2268,28 @@ function unlock() {
   $('home').classList.add('show');
 }
 // Ferme Aura Browser : l'iPhone revient sur le vrai écran d'accueil.
+// Si la fermeture est refusée, onFail reprend la main (faux écran d'accueil, ou nouvel essai de balayage).
+async function closeApp(onFail) {
+  try {
+    await Promise.race([
+      window.Aura.quit({ browser: true }),
+      new Promise((_, reject) => setTimeout(reject, 800))
+    ]);
+  } catch (e) { if (onFail) onFail(); }
+}
+// 6e chiffre de la 3e tentative : ferme directement l'application.
+// En secours (fermeture refusée), le faux écran d'accueil s'affiche.
+function finish() {
+  const left = hapticEnd - CONFIG.digitGap - performance.now() / 1000;
+  setTimeout(() => closeApp(unlock), Math.max(0, left) * 1000);
+}
+// Balayage sur le faux écran d'accueil (voir plus bas), en secours seulement.
 let leaving = false;
 function leave() {
   if (leaving) return;
   leaving = true;
   const left = hapticEnd - CONFIG.digitGap - performance.now() / 1000;
-  setTimeout(async () => {
-    try {
-      await Promise.race([
-        window.Aura.quit({ browser: true }),
-        new Promise((_, reject) => setTimeout(reject, 800))
-      ]);
-    } catch (e) { leaving = false; }
-  }, Math.max(0, left) * 1000);
+  setTimeout(() => closeApp(() => { leaving = false; }), Math.max(0, left) * 1000);
 }
 // Balayage de droite à gauche sur le faux écran d'accueil
 let swipe = null;
