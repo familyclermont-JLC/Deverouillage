@@ -25,7 +25,7 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:-ap
 #bar{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 8px);width:139px;height:5px;border-radius:3px;background:#fff}
 /* Code */
 #code{justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)}
-#title{font-size:20px;margin-bottom:22px}
+#title{font-size:28px;font-weight:600;margin-bottom:22px}
 #dots{display:flex;gap:23px;margin-bottom:auto}
 #code .top{margin-top:auto;display:flex;flex-direction:column;align-items:center;margin-bottom:min(7vh,58px)}
 #dots{margin-bottom:0}
@@ -33,7 +33,7 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:-ap
 #dots i.on{background:#fff}
 #dots.shake{animation:shake .45s}
 @keyframes shake{15%,55%{transform:translateX(-32px)}35%,75%{transform:translateX(32px)}90%{transform:translateX(-10px)}}
-#pad{--k:min(78px,20vw,9.4vh);display:grid;grid-template-columns:repeat(3,var(--k));gap:calc(var(--k)*.2) calc(var(--k)*.33)}
+#pad{--k:min(78px,20vw,9.4vh);display:grid;grid-template-columns:repeat(3,var(--k));gap:calc(var(--k)*.2) calc(var(--k)*.33);margin-bottom:38px}
 .key{width:var(--k);height:var(--k);border-radius:50%;background:rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .35s}
 .key b{font-weight:400;font-size:calc(var(--k)*.46);line-height:1}
 .key small{font-size:calc(var(--k)*.13);font-weight:700;letter-spacing:2px;height:calc(var(--k)*.15);margin-right:-2px}
@@ -61,8 +61,17 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:-ap
 <div class="screen" id="lock">
   <div id="date"></div>
   <div id="time"></div>
-  <div class="round" style="left:42px"><svg viewBox="0 0 24 24"><path d="M8 2h8v4l-2 3v13h-4V9L8 6z"/></svg></div>
-  <div class="round" style="right:42px"><svg viewBox="0 0 24 24"><path d="M9 4h6l2 3h4v13H3V7h4zm3 5a4.5 4.5 0 100 9 4.5 4.5 0 000-9z"/></svg></div>
+  <div class="round" style="left:42px"><svg viewBox="0 0 24 24">
+      <rect x="7" y="2" width="10" height="6" rx="2"/>
+      <path d="M8.3 8h7.4l-1.1 3h-5.2z"/>
+      <rect x="9" y="11" width="6" height="11" rx="1.5"/>
+      <rect x="8.3" y="14.1" width="7.4" height="1.1" fill="rgba(0,0,0,.4)"/>
+      <rect x="8.3" y="17.4" width="7.4" height="1.1" fill="rgba(0,0,0,.4)"/>
+    </svg></div>
+  <div class="round" style="right:42px"><svg viewBox="0 0 24 24">
+      <path d="M8.5 4.5a1.5 1.5 0 011.5-1.5h4a1.5 1.5 0 011.5 1.5L16 6h3a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h3l.5-1.5z"/>
+      <circle cx="12" cy="14" r="4" fill="rgba(0,0,0,.4)"/>
+    </svg></div>
   <div id="hint">Balayer vers le haut pour ouvrir</div>
   <div id="bar"></div>
 </div>
